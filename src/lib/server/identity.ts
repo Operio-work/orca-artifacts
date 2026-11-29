@@ -87,3 +87,5 @@ export function verifySession(secret: string, value: string | null | undefined, 
 
 /** Viewers look; everyone else may approve, organize and edit. */
 export const canEdit = (role: Role | 'admin') => role !== 'client_viewer';
+/** May change the library's settings (branding): admins only, not ops or viewers. */
+export const canAdmin = (role: Role | 'admin') => role === 'admin' || role === 'operio_admin' || role === 'client_admin';

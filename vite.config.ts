@@ -17,6 +17,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			paths: { base: base as '' | `/${string}` },
+			// scripts/release.sh sets this to the commit, so the same commit builds the same bytes.
+			...(process.env.ARTIFACTS_VERSION_NAME ? { version: { name: process.env.ARTIFACTS_VERSION_NAME } } : {}),
 			adapter: adapter({ out: process.env.ARTIFACTS_OUT || 'build' })
 		})
 	],

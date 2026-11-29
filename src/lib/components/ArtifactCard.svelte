@@ -17,6 +17,9 @@
 	import Check from '@lucide/svelte/icons/check';
 	import { page } from '$app/state';
 	import { noteHref } from '#lib/notes.js';
+	import { linkKind } from '#lib/links.js';
+	import LinkKindIcon from './LinkKindIcon.svelte';
+	import Share2 from '@lucide/svelte/icons/share-2';
 
 
 	let {
@@ -28,7 +31,8 @@
 		ontags,
 		onnewcollection,
 		ontag,
-		onreview
+		onreview,
+		onshare
 	}: {
 		item: ViewItem;
 		collections: Collection[];
@@ -39,6 +43,7 @@
 		onnewcollection: (i: ViewItem) => void;
 		ontag: (tag: string) => void;
 		onreview?: (i: ViewItem, verdict: 'approve' | 'reject') => void;
+		onshare?: (i: ViewItem) => void;
 	} = $props();
 
 	const kindLabel = $derived(t(`kind_${item.kind}`));
@@ -93,6 +98,9 @@
 				</DropdownMenu.Item>
 			{/if}
 			<DropdownMenu.Item onclick={copy}><LinkIcon /> {t('copyLink')}</DropdownMenu.Item>
+			{#if onshare && item.kind !== 'archive' && item.status !== 'draft' && (page.data.canEdit || item.links.length)}
+				<DropdownMenu.Item onclick={() => onshare(item)}><Share2 /> {t('shareAndLinks')}…</DropdownMenu.Item>
+			{/if}
 		</DropdownMenu.Content>
 	</DropdownMenu.Root>
 {/snippet}
@@ -136,6 +144,18 @@
 	{/each}
 {/snippet}
 
+{#snippet extLinks()}
+	{#each item.links as l, i (l.url + i)}
+		<a
+			href={l.url}
+			target="_blank"
+			rel="noopener noreferrer"
+			class="inline-flex max-w-full items-center gap-1 rounded-full border bg-card px-2 py-0.5 text-xs text-[var(--text-secondary)] transition-colors duration-300 hover:border-primary hover:text-[var(--text-primary)]"
+			><LinkKindIcon kind={linkKind(l.url)} class="size-3 shrink-0" /><span class="truncate">{l.label}</span></a
+		>
+	{/each}
+{/snippet}
+
 {#if view === 'grid'}
 	<article class="group relative flex h-full flex-col rounded-lg border bg-card p-4 shadow-[var(--shadow-sm)] transition-shadow hover:shadow-[var(--shadow-card)] focus-within:ring-2 focus-within:ring-ring/40">
 		<div class="flex items-start gap-2">
@@ -153,6 +173,7 @@
 		<div class="mt-auto pt-3">
 			{#if item.status === 'draft'}<div class="mb-3">{@render review()}</div>{/if}
 			{#if item.allTags.length}<div class="relative z-10 mb-2 flex flex-wrap gap-1">{@render tags()}</div>{/if}
+			{#if item.links.length}<div class="relative z-10 mb-2 flex flex-wrap gap-1">{@render extLinks()}</div>{/if}
 			<div class="flex min-w-0 items-center gap-1 font-mono text-[11px] tracking-wide text-[var(--text-tertiary)] uppercase">
 				{@render meta()}
 			</div>

@@ -2,6 +2,7 @@ import { error, json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { setPin, updateOrganize } from '#lib/server/state.js';
 import { review } from '#lib/server/review.js';
+import { cleanLinks } from '#lib/links.js';
 
 const KEY = /^(page|dashboard|archive):[a-z0-9][a-z0-9-]{0,80}$/;
 const clean = (s: unknown, max = 40) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max);
@@ -62,6 +63,13 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				if (!ok) return;
 				s.items[key] = { ...s.items[key], collection: b.collection || undefined };
 			});
+			return json({ item: s.items[key] ?? {} });
+		}
+		case 'links': {
+			if (!key) error(400, 'key required');
+			const links = cleanLinks(b.links);
+			if (links === null) error(400, 'links must be https:// addresses');
+			const s = await updateOrganize(`links ${key}`, (s) => void (s.items[key] = { ...s.items[key], links }));
 			return json({ item: s.items[key] ?? {} });
 		}
 		case 'tags': {

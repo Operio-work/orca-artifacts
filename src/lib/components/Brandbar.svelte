@@ -10,6 +10,7 @@
 	import * as Tooltip from '#lib/components/ui/tooltip/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import Download from '@lucide/svelte/icons/download';
+	import Settings from '@lucide/svelte/icons/settings';
 	import LangToggle from './LangToggle.svelte';
 	import { BASE, withBase } from '#lib/base.js';
 	let { actions }: { actions?: Snippet } = $props();
@@ -31,7 +32,7 @@
 <div class="flex items-center gap-3">
 	<a href="{BASE}/" class="flex min-w-0 items-center gap-3">
 		<img src={withBase(brand.logo)} alt="" class="size-7 shrink-0" />
-		<span class="truncate font-mono text-xs font-semibold tracking-[0.2em] text-[var(--text-secondary)] uppercase">{brand.name}{#if brand.org} · {brand.org}{/if}</span>
+		<span class="truncate font-mono text-xs font-semibold tracking-[0.2em] text-[var(--text-secondary)] uppercase">{brand.name}{#if brand.org}{' · '}{brand.org}{/if}</span>
 	</a>
 	<div class="ml-auto flex items-center gap-2">
 		{@render actions?.()}
@@ -58,6 +59,16 @@
 		{/if}
 		{#if pwa.canInstall}
 			<Button variant="outline" size="sm" onclick={install} aria-label={t('install')}><Download /><span class="hidden sm:inline">{t('install')}</span></Button>
+		{/if}
+		{#if page.data.isAdmin}
+			<Tooltip.Root>
+				<Tooltip.Trigger>
+					{#snippet child({ props })}
+						<Button {...props} variant="outline" size="icon-sm" href="{BASE}/settings" aria-label={t('settings')} aria-current={page.url.pathname.endsWith('/settings') ? 'page' : undefined}><Settings /></Button>
+					{/snippet}
+				</Tooltip.Trigger>
+				<Tooltip.Content>{t('settings')}</Tooltip.Content>
+			</Tooltip.Root>
 		{/if}
 		<LangToggle />
 	</div>

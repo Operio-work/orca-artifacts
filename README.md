@@ -47,7 +47,7 @@ library/
   site/assets/                 shared CSS for your pages
   dashboards/<slug>.json       dashboards; dashboards/data/*.json = their data
   state/organize.json          collections and tags (written by the app)
-  var/                         pins per person (written by the app; keep it out of git)
+  var/                         pins per person, share links (written by the app; keep it out of git)
 ```
 
 `orca-artifacts.config.json`:
@@ -68,6 +68,18 @@ library/
 put `"note": "<id>"` in a page's `meta.json` or a dashboard, or a full URL. `theme` is a stylesheet loaded after
 the default tokens, for your colours.
 
+**Settings screen.** Admins can change the name, company, logo (PNG, JPG or WebP up to 512 KB, saved in
+`site/assets/brand/`), colour, time zone and note links from the gear button, without editing the file.
+
+**Drive and other links.** Each artifact can keep up to 8 links (a Drive folder, a Google Sheet, any `https://`
+address) under **Share and links** in its menu. They show on the card and in the dashboard footer.
+
+**Public share links.** With `ARTIFACTS_SHARE_LINKS=1`, people who can edit can make a read-only link to one
+approved page or dashboard that stops working after 1, 7, 30 or 90 days, and turn it off at any time. Whoever has
+the link sees that artifact and nothing else, with no sign-in. Only a hash of each link is stored
+(`var/share-links.json`), so the link can be copied only right after it is made. The app must be reachable by the
+people you send links to.
+
 ## Settings
 
 | Variable | Default | |
@@ -86,6 +98,7 @@ the default tokens, for your colours.
 | `ARTIFACTS_ALERT_MINUTES` | `10` | how often dashboard alerts are checked |
 | `ARTIFACTS_VAPID_SUBJECT` | project URL | push contact (`mailto:` or `https:`); keys are made on first use in `var/vapid.json` |
 | `ARTIFACTS_BASE` | — | **build time:** serve under a path, e.g. `/c/acme/artifacts` (`ARTIFACTS_OUT` picks the build folder) |
+| `ARTIFACTS_SHARE_LINKS` | `0` | `1` turns on public share links that expire (see above) |
 | `BODY_SIZE_LIMIT` | `512K` | raise to `8M` so 5 MB pages and shared files fit (adapter-node setting) |
 
 The app has **no login of its own**. Keep it on `localhost`, a private network (Tailscale works well), behind

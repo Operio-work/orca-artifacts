@@ -23,14 +23,21 @@ export interface Collection {
 	color?: string;
 }
 
+/** A link kept with an artifact: a Drive file or folder, a doc, a sheet… */
+export interface ItemLink {
+	url: string;
+	label: string;
+}
+
 export interface OrganizeState {
 	collections: Collection[];
-	items: Record<string, { collection?: string; tags?: string[] }>;
+	items: Record<string, { collection?: string; tags?: string[]; links?: ItemLink[] }>;
 }
 
 /** What the home page receives: catalog item merged with shared organization + the viewer's pins. */
 export interface ViewItem extends CatalogItem {
 	collection?: string;
+	links: ItemLink[];
 	allTags: string[];
 	pinned: boolean;
 }
@@ -141,4 +148,5 @@ export interface Brand {
 	notes: { label: string; url: string; home: string } | null; // url has {id}
 	theme: string; // extra stylesheet URL path loaded after the default tokens; empty = none
 	source: string; // where the library lives, shown in footers ("git: acme/artifacts")
+	accent: string; // #rrggbb for buttons and highlights; empty = the default orange
 }

@@ -24,7 +24,7 @@ export function updateOrganize(msg: string, fn: (s: OrganizeState) => void) {
 		fn(s);
 		// drop empty entries so the file stays readable
 		for (const [k, v] of Object.entries(s.items)) {
-			if (!v.collection && !v.tags?.length) delete s.items[k];
+			if (!v.collection && !v.tags?.length && !v.links?.length) delete s.items[k];
 		}
 		await writeJson(ORG, s);
 		queueCommit('state/organize.json', msg);

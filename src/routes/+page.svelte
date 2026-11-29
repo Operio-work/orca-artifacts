@@ -10,6 +10,7 @@
 	import ArtifactCard from '#lib/components/ArtifactCard.svelte';
 	import KindIcon from '#lib/components/KindIcon.svelte';
 	import PromptDialog from '#lib/components/PromptDialog.svelte';
+	import ShareDialog from '#lib/components/ShareDialog.svelte';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as InputGroup from '#lib/components/ui/input-group/index.js';
 	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
@@ -145,6 +146,13 @@
 		i.collection = c ?? undefined;
 		await stateOp({ op: 'assign', key: i.key, collection: c });
 		refresh();
+	}
+
+	let shareOpen = $state(false);
+	let shareItem = $state<ViewItem | null>(null);
+	function onshare(i: ViewItem) {
+		shareItem = i;
+		shareOpen = true;
 	}
 
 	let prompt = $state<{ open: boolean; title: string; label: string; hint?: string; value: string; confirm: string; run: (v: string) => void }>({
@@ -333,7 +341,7 @@
 					<h2 id="pinned-h" class="label-mono mb-2 flex items-center gap-1.5"><Pin class="size-3.5" />{t('pinned')}</h2>
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 						{#each pinnedItems as item (item.key)}
-							<ArtifactCard {item} {collections} {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} />
+							<ArtifactCard {item} {collections} {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} {onshare} />
 						{/each}
 					</div>
 				</section>
@@ -355,13 +363,13 @@
 				{:else if view === 'grid'}
 					<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
 						{#each filtered as item (item.key)}
-							<ArtifactCard {item} {collections} {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} />
+							<ArtifactCard {item} {collections} {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} {onshare} />
 						{/each}
 					</div>
 				{:else}
 					<div class="overflow-hidden rounded-lg border bg-card">
 						{#each filtered as item (item.key)}
-							<ArtifactCard {item} {collections} view="list" {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} />
+							<ArtifactCard {item} {collections} view="list" {onpin} {onassign} {ontags} onnewcollection={newCollection} ontag={(x) => (tag = x)} onreview={page.data.canEdit ? onreview : undefined} {onshare} />
 						{/each}
 					</div>
 				{/if}
@@ -379,6 +387,20 @@
 <Sheet.Root bind:open={sheetOpen}>
 	<Sheet.Content side="left" class="w-72 overflow-y-auto p-4 pt-10">{@render sidebar()}</Sheet.Content>
 </Sheet.Root>
+
+{#if shareItem}
+	<ShareDialog
+		bind:open={shareOpen}
+		kind={shareItem.kind}
+		slug={shareItem.slug}
+		title={tl(shareItem.title)}
+		links={shareItem.links}
+		onlinks={(l) => {
+			if (shareItem) shareItem.links = l;
+			refresh();
+		}}
+	/>
+{/if}
 
 <PromptDialog bind:open={prompt.open} title={prompt.title} label={prompt.label} hint={prompt.hint} value={prompt.value} confirm={prompt.confirm} onsubmit={prompt.run} />
 

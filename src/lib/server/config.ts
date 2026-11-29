@@ -1,4 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs';
+import { writeJson } from './json';
 import { resolve } from 'node:path';
 import type { Brand } from '#lib/types.js';
 import { ssoSecret } from './identity';
@@ -22,7 +23,7 @@ export const STATE_DIR = resolve(REPO_DIR, 'state'); // shared organization (col
 export const VAR_DIR = resolve(REPO_DIR, 'var'); // per-viewer pins; keep out of git
 /** Folders under site/ that are app internals, not artifacts. */
 export const SITE_SKIP = new Set(['assets', 'archive']);
-export const RESERVED = new Set(['d', 'api', '_app', 'healthz', 'assets', 'archive', 'icons', 'auth', 'share']);
+export const RESERVED = new Set(['d', 'api', '_app', 'healthz', 'assets', 'archive', 'icons', 'auth', 'share', 's', 'settings']);
 
 /** Who is viewing. none = everyone is "local"; tailscale = Tailscale Serve identity headers;
  *  header = any reverse proxy that sets ARTIFACTS_USER_HEADER (oauth2-proxy, Authelia, …);
@@ -60,7 +61,8 @@ const DEFAULT_BRAND: Brand = {
 	timeZone: 'UTC',
 	notes: null,
 	theme: '',
-	source: ''
+	source: '',
+	accent: ''
 };
 
 const str = (v: unknown, fb: string) => (typeof v === 'string' && v.trim() ? v.trim() : fb);
@@ -84,19 +86,50 @@ export function parseBrand(raw: Record<string, unknown>, envTz?: string): Brand 
 		timeZone,
 		notes,
 		theme: typeof raw.theme === 'string' && /^\/[^\s]*\.css$/.test(raw.theme) ? raw.theme : '',
-		source: str(raw.source, '')
+		source: str(raw.source, ''),
+		accent: typeof raw.accent === 'string' && /^#[0-9a-f]{6}$/i.test(raw.accent) ? raw.accent.toLowerCase() : ''
 	};
 }
 
-/** Branding and note links come from <library>/orca-artifacts.config.json (all fields optional). */
-function loadBrand(): Brand {
-	let raw: Record<string, unknown> = {};
-	try {
-		raw = JSON.parse(readFileSync(resolve(REPO_DIR, 'orca-artifacts.config.json'), 'utf8'));
-	} catch (e) {
-		if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error('[config] orca-artifacts.config.json:', (e as Error).message);
-	}
-	return parseBrand(raw, process.env.ARTIFACTS_TZ);
+/** Pure: Brand → what goes back into the config file (defaults left out). Exported for tests. */
+export function brandToConfig(b: Brand, prev: Record<string, unknown> = {}): Record<string, unknown> {
+	const out: Record<string, unknown> = { ...prev, name: b.name, org: b.org || undefined, logo: b.logo === DEFAULT_BRAND.logo ? undefined : b.logo };
+	out.timeZone = b.timeZone === 'UTC' ? undefined : b.timeZone;
+	out.notes = b.notes ?? undefined;
+	out.theme = b.theme || undefined;
+	out.source = b.source || undefined;
+	out.accent = b.accent || undefined;
+	for (const k of Object.keys(out)) if (out[k] === undefined) delete out[k];
+	return out;
 }
 
-export const BRAND: Brand = loadBrand();
+/** Branding and note links come from <library>/orca-artifacts.config.json (all fields optional). */
+export const CONFIG_FILE = resolve(REPO_DIR, 'orca-artifacts.config.json');
+
+function readConfig(): Record<string, unknown> {
+	try {
+		return JSON.parse(readFileSync(CONFIG_FILE, 'utf8'));
+	} catch (e) {
+		if ((e as NodeJS.ErrnoException).code !== 'ENOENT') console.error('[config] orca-artifacts.config.json:', (e as Error).message);
+		return {};
+	}
+}
+
+/** One object for the whole process: the settings screen updates it in place, so every import sees the change. */
+export const BRAND: Brand = parseBrand(readConfig(), process.env.ARTIFACTS_TZ);
+/** ARTIFACTS_TZ pins the time zone; the settings screen then shows it read-only. */
+export const TZ_FROM_ENV = Boolean(process.env.ARTIFACTS_TZ);
+
+/** Save branding from the settings screen. Unknown keys already in the file are kept. */
+export async function saveBrand(next: Record<string, unknown>): Promise<Brand> {
+	const prev = readConfig();
+	const parsed = parseBrand({ ...prev, ...next }, TZ_FROM_ENV ? process.env.ARTIFACTS_TZ : undefined);
+	const file = brandToConfig(parsed, prev);
+	if (TZ_FROM_ENV) {
+		if (prev.timeZone === undefined) delete file.timeZone;
+		else file.timeZone = prev.timeZone;
+	}
+	await writeJson(CONFIG_FILE, file);
+	Object.assign(BRAND, parsed);
+	return BRAND;
+}

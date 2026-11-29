@@ -4,6 +4,7 @@ import { BASE } from '#lib/base.js';
 import { AUTH, ORCA_SECRET, ORCA_URL, USER_HEADER, USER_NAME_HEADER, type AuthMode } from '#lib/server/config.js';
 import { IDENTITY_HEADER, SESSION_COOKIE, canEdit, verifyPerson, verifySession, type Role } from '#lib/server/identity.js';
 import { startAlerts } from '#lib/server/alerts.js';
+import { resolveToken } from '#lib/server/links.js';
 
 /** Who is viewing, by sign-in mode (none / tailscale / header). No identity → "local" (one shared set of pins). */
 export function viewer(h: Headers, mode: AuthMode = AUTH, userHeader = USER_HEADER, nameHeader = USER_NAME_HEADER) {
@@ -33,10 +34,10 @@ export function fromAcceptLanguage(h: string | null): 'es' | 'en' {
 	return best;
 }
 
-const APP_PREFIXES = ['/d/', '/api/', '/_app/', '/auth/', '/share', '/healthz', '/manifest.webmanifest', '/service-worker.js', '/icons/'];
+const APP_PREFIXES = ['/d/', '/api/', '/_app/', '/auth/', '/share', '/s/', '/settings', '/healthz', '/manifest.webmanifest', '/service-worker.js', '/icons/'];
 // Reachable before sign-in: the app's own code and icons, health, the sign-in itself, and
 // publishing (it has its own token).
-const OPEN = ['/_app/', '/icons/', '/healthz', '/manifest.webmanifest', '/service-worker.js', '/auth/orca', '/api/publish'];
+const OPEN = ['/_app/', '/icons/', '/assets/brand/', '/healthz', '/manifest.webmanifest', '/service-worker.js', '/auth/orca', '/api/publish'];
 
 function signInPage(lang: 'es' | 'en') {
 	const es = lang === 'es';
@@ -62,6 +63,9 @@ export const handle: Handle = async ({ event, resolve }) => {
 	// Saved choice (cookie) wins; otherwise follow the browser's language; Spanish is the fallback.
 	const saved = event.cookies.get('lang');
 	event.locals.lang = saved === 'en' || saved === 'es' ? saved : fromAcceptLanguage(event.request.headers.get('accept-language'));
+
+	// Public share link (/s/<token>…): read-only, no sign-in, nothing else of the library is reachable.
+	if (pathname.startsWith('/s/')) return shared(event, resolve, pathname);
 
 	let role: Role | 'admin' = 'admin';
 	if (AUTH === 'orca') {
@@ -101,3 +105,60 @@ export const handle: Handle = async ({ event, resolve }) => {
 		transformPageChunk: ({ html }) => html.replace('%lang%', event.locals.lang)
 	});
 };
+
+const SHARE_HEADERS = { 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer', 'cache-control': 'no-store' };
+
+/** A shared page may read its own folder and site/assets/, judged as the file server reads the path
+ *  (decoded): no "..", no backslashes, no NUL. Exported for tests. */
+export function sharedPathOk(tail: string, slug: string): boolean {
+	let dec: string;
+	try {
+		dec = decodeURIComponent(tail);
+	} catch {
+		return false;
+	}
+	if (dec.includes('\0') || dec.includes('\\') || dec.split('/').includes('..')) return false;
+	return dec === `/${slug}` || dec.startsWith(`/${slug}/`) || dec.startsWith('/assets/');
+}
+
+function goneLink(lang: 'es' | 'en') {
+	const es = lang === 'es';
+	return new Response(
+		`<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ORCA Artifacts</title>` +
+			`<body style="font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1.5rem;color:#27272a;line-height:1.5">` +
+			`<h1 style="font-size:1.25rem">${es ? 'Este enlace ya no funciona' : 'This link no longer works'}</h1>` +
+			`<p>${es ? 'Venció o quien lo compartió lo desactivó. Pide uno nuevo.' : 'It expired or the person who shared it turned it off. Ask them for a new one.'}</p>`,
+		{ status: 404, headers: { 'content-type': 'text/html; charset=utf-8', ...SHARE_HEADERS } }
+	);
+}
+
+function withHeaders(res: Response) {
+	const out = new Response(res.body, res);
+	for (const [k, v] of Object.entries(SHARE_HEADERS)) out.headers.set(k, v);
+	return out;
+}
+
+async function shared(event: Parameters<Handle>[0]['event'], resolve: Parameters<Handle>[0]['resolve'], pathname: string) {
+	const [, , token = '', ...rest] = pathname.split('/');
+	const hit = await resolveToken(token);
+	if (!hit) return goneLink(event.locals.lang);
+	event.locals.user = '';
+	event.locals.userName = '';
+	event.locals.role = 'client_viewer';
+	event.locals.canEdit = false;
+	event.locals.shared = { token, slug: hit.slug, kind: hit.kind, expires: hit.expires };
+	const tail = rest.length ? '/' + rest.join('/') : '';
+	const self = `${BASE}/s/${token}`;
+	if (hit.kind === 'page') {
+		// The page's own folder and the shared assets folder; nothing else under site/.
+		if (tail === '' || tail === '/') return new Response(null, { status: 302, headers: { location: `${self}/${hit.slug}/`, ...SHARE_HEADERS } });
+		if (sharedPathOk(tail, hit.slug)) {
+			const res = await serveSite(tail);
+			if (res) return withHeaders(res.status === 301 ? new Response(null, { status: 301, headers: { location: `${self}${tail}/` } }) : res);
+		}
+		return goneLink(event.locals.lang);
+	}
+	// Dashboards render through the /s/[token] route (and its __data.json for client navigation).
+	if (tail !== '' && tail !== '/__data.json') return goneLink(event.locals.lang);
+	return withHeaders(await resolve(event, { transformPageChunk: ({ html }) => html.replace('%lang%', event.locals.lang) }));
+}

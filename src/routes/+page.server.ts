@@ -14,6 +14,7 @@ export const load: PageServerLoad = async ({ locals, depends }) => {
 			...c,
 			collection: o.collection && colIds.has(o.collection) ? o.collection : undefined,
 			allTags: [...new Set([...c.tags, ...(o.tags ?? [])])].sort(),
+			links: o.links ?? [],
 			pinned: pinSet.has(c.key)
 		};
 	});

@@ -45,7 +45,7 @@ library/
   site/assets/                 CSS compartido de tus páginas
   dashboards/<slug>.json       tableros; dashboards/data/*.json = sus datos
   state/organize.json          colecciones y etiquetas (lo escribe la app)
-  var/                         fijados por persona (lo escribe la app; fuera de git)
+  var/                         fijados por persona y enlaces públicos (lo escribe la app; fuera de git)
 ```
 
 El formato de `orca-artifacts.config.json` y todas las variables (`ARTIFACTS_AUTH`, `ARTIFACTS_STORAGE`, …)
@@ -58,6 +58,14 @@ quien pueda abrirla puede editar tableros y colecciones.
 **Alertas en el teléfono:** un aviso cuando hay algo nuevo por aprobar o cuando una cifra de un tablero cruza un
 límite (`alerts` en [docs/dashboards.md](docs/dashboards.md)). **Compartir a la app:** en Android, comparte un
 enlace, texto, imagen o PDF desde cualquier app y llega como borrador. Sube `BODY_SIZE_LIMIT=8M` para archivos grandes.
+
+**Ajustes:** quien administra cambia nombre, empresa, logo (PNG, JPG o WebP hasta 512 KB), color, zona horaria y
+enlaces a notas desde el botón del engrane. **Drive y otros enlaces:** cada artifact guarda hasta 8 enlaces (una
+carpeta de Drive, una hoja de Google, cualquier dirección `https://`) en **Compartir y enlaces**; se ven en la
+tarjeta y al pie del tablero. **Enlaces públicos:** con `ARTIFACTS_SHARE_LINKS=1`, quien puede editar crea un
+enlace de solo lectura a una página o tablero aprobado que deja de funcionar a los 1, 7, 30 o 90 días, y lo puede
+desactivar cuando quiera. Quien tiene el enlace ve ese artifact y nada más, sin cuenta. Solo se guarda un hash del
+enlace (`var/share-links.json`), así que se puede copiar solo justo al crearlo.
 
 ## Con ORCA
 
