@@ -6,6 +6,8 @@ works offline, and every screen is in English and Spanish.
 
 [Español](README.es.md) · MIT · works alone or with [ORCA](https://github.com/Operio-work/orca)
 
+**📖 User guide** (plain language): [English](https://make.operio.work/docs/artifacts) · [Español](https://make.operio.work/es/docs/artifacts) · [Français](https://make.operio.work/fr/docs/artifacts)
+
 - **One home for everything:** search (`/`), a Ctrl/⌘+K palette, pins per person, shared collections and tags.
 - **Dashboards from a JSON file:** stats, bars, trend lines and tables with filters and click-to-filter. Build
   them in the app (`/d/new`) or write the file. See [docs/dashboards.md](docs/dashboards.md).

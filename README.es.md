@@ -6,6 +6,8 @@ en la computadora, funciona sin conexión y cada pantalla está en español e in
 
 [English](README.md) · MIT · funciona sola o con [ORCA](https://github.com/Operio-work/orca)
 
+**📖 Guía de uso** (en lenguaje sencillo): [Español](https://make.operio.work/es/docs/artifacts) · [English](https://make.operio.work/docs/artifacts) · [Français](https://make.operio.work/fr/docs/artifacts)
+
 - **Todo en un lugar:** búsqueda (`/`), paleta Ctrl/⌘+K, fijados por persona, colecciones y etiquetas compartidas.
 - **Tableros desde un archivo JSON:** cifras, barras, tendencias y tablas con filtros y clic para filtrar.
   Créalos en la app (`/d/new`) o escribe el archivo. Ver [docs/dashboards.md](docs/dashboards.md).
